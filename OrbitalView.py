@@ -115,9 +115,9 @@ if __name__ == "__main__":
                         "vsync": "0",
                     },
                 )
-                stream.width = width
-                stream.height = height
-                stream.pix_fmt = "yuv420p"
+                stream.cctx.width = width
+                stream.cctx.height = height
+                stream.cctx.pix_fmt = "yuv420p"
 
                 # turn-on the thread which saves the output
                 threading.Thread(target=save, daemon=True).start()
