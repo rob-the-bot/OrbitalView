@@ -51,7 +51,9 @@ class Dummy():
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
+    logging.basicConfig(level=logging.DEBUG, force=True)
+    av.logging.restore_default_callback()  # print libav/encoder messages
+    av.logging.set_libav_level(av.logging.VERBOSE)
 
     try:
         cam = Camera()  # Acquire Camera
