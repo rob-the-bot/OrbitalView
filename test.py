@@ -36,7 +36,7 @@ class TestEncoders(unittest.TestCase):
 
     def encode_and_decode(self, codec):
         """Encode N_FRAMES of IMG with `codec` and return the decoded frames."""
-        if not utils._works(codec, utils.ENCODERS[codec]["pix_fmt"]):
+        if not utils._works(codec, utils.ENCODERS[codec]):
             self.skipTest(f"{codec} not available on this machine")
         fn = os.path.join(self.out_dir, f"test_{codec}.mp4")
         enc = utils.Encoder(fn, WIDTH, HEIGHT, rate=30, codec=codec)

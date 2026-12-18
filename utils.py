@@ -45,17 +45,20 @@ ENCODERS = {
 }
 
 
-def _works(name, pix_fmt):
-    """Return True if the encoder opens and encodes a frame on this machine."""
+def _works(name, cfg):
+    """Return True if the encoder opens with `cfg` and encodes a frame here."""
     if name not in av.codecs_available:
         return False
     try:
         ctx = av.CodecContext.create(name, "w")
         ctx.width, ctx.height = 256, 256
-        ctx.pix_fmt = pix_fmt
+        ctx.pix_fmt = cfg["pix_fmt"]
         ctx.time_base = Fraction(1, 30)
+        ctx.options = dict(cfg["options"])  # same settings as the real Encoder
+        for key, value in cfg["cctx"].items():
+            setattr(ctx, key, value)
         ctx.open()
-        frame = av.VideoFrame(256, 256, pix_fmt)
+        frame = av.VideoFrame(256, 256, cfg["pix_fmt"])
         frame.pts = 0
         ctx.encode(frame)
         ctx.encode()  # flush
@@ -68,7 +71,7 @@ def _works(name, pix_fmt):
 def pick_encoder():
     """Return the name of the first encoder that works here."""
     for name, cfg in ENCODERS.items():
-        if _works(name, cfg["pix_fmt"]):
+        if _works(name, cfg):
             logging.info(f"Using encoder {name}")
             return name
     raise RuntimeError(f"None of {list(ENCODERS)} work with this PyAV build")
