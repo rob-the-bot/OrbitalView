@@ -26,6 +26,9 @@ In both workflows the encoder is picked automatically (see [Encoding](#encoding)
 2. You can see the live view from the small GUI
 3. Press `s` to start recording, `q` to quit (closing the window from the GUI doesn't do anything, sorry). The detailed info about encoding (including which encoder was picked) is shown in the terminal.
 4. This program also supports receiving UDP trigger from any other programs to start/end recording: send the single byte `s` or `q` to `127.0.0.1`, port 6611 (`sock.bind` in `OrbitalView.py`).
+UDP triggers are checked on every camera frame, so they take effect within one frame.
+Key presses are only read when the live view updates (every 10th frame), so they can take up to 10 frames longer.
+Use UDP when the start time matters.
 
 Each recording produces two files named after the start time:
 
@@ -161,4 +164,6 @@ Basic benchmark was run using OrbitalView and the timestamp output was analysed.
 The first 20 frames were recorded at much lower FPS than 500.
 For the subsequent frames, they have mean of 502 and standard deviation of 7.8 (tested on 2021-06-23).
 
-Opening the encoder (creating the file and starting e.g. `nvenc`) still happens after the start signal, so recording starts slightly after the trigger.
+Recording starts slightly after the start signal: the file is created after the signal arrives (`Encoder(...)`, up to ~30ms), and the frame already grabbed at that moment is replaced by the next one.
+The encoder itself (e.g. `nvenc`) starts up in the saving thread when the first frame arrives (~0.1-0.4s); frames are queued meanwhile, so this delays encoding but doesn't lose frames.
+In tests with random frames, a UDP `s` led to the first saved frame after 42-59ms with the built-in fallback (1920x1080 at ~30FPS) and after 2-4ms with a 320x240 stand-in at 500FPS (8 runs), and the video and `.csv` always had the same number of frames.
