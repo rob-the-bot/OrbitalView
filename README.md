@@ -28,7 +28,7 @@ look at [previous version of the code](https://github.com/rob-the-bot/OrbitalVie
 With this, any codecs supported by your `ffmpeg` binary are also supported by this Python program.
 {`h264_qsv`, `hevc_qsv`, AMD encoders} were tested to be working on Windows.
 Note that this shouldn't be needed most of the time, if software encoding can work for you as mentioned in step 1.
-3. `pyav` has good support for hardware accelerated encoding for Intel iGPU as well. The version from `pypi` often has support for more hardware accelerated codeces. For example, below
+3. `pyav` has good support for hardware accelerated encoding for Intel iGPU as well. The version from `pypi` often has support for more hardware accelerated codecs, so do `pip install av --force-reinstall --no-deps` to get it. Then, use settings like below
 
 ```python
 stream = container.add_stream(
