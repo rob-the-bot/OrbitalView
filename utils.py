@@ -13,6 +13,9 @@ encoder accepts (tested with PyAV 19.1.0):
 
 The full-range flag on both the frame and the encoder keeps 0 at 0 and 255 at
 255; without it gray8 is squeezed into limited range (16-235).
+
+Output is fragmented MP4, so a crash mid-recording loses only the last
+fragment (one GOP) instead of the whole file.
 """
 
 import logging
@@ -84,7 +87,13 @@ class Encoder:
         self.codec = codec or pick_encoder()
         cfg = ENCODERS[self.codec]
 
-        self.container = av.open(fn, mode="w")
+        # Fragmented MP4: a new fragment starts at each keyframe, so if the
+        # program crashes the file stays playable up to the last fragment.
+        self.container = av.open(
+            fn,
+            mode="w",
+            options={"movflags": "frag_keyframe+empty_moov+default_base_moof"},
+        )
         self.stream = self.container.add_stream(
             self.codec, rate=rate, options=dict(cfg["options"])
         )
