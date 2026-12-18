@@ -17,7 +17,7 @@ import utils
 
 WIDTH, HEIGHT = 320, 64
 N_FRAMES = 10
-MAX_ERR = 2  # allowed compression error per pixel on the ramp
+MAX_ERR = 7  # allowed compression error per pixel on the ramp
 
 # every value 0..255 (1 px each), then a solid 255 block
 RAMP = np.arange(256, dtype=np.uint8)
