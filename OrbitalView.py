@@ -11,7 +11,7 @@ import numpy as np
 import cv2
 from simple_pyspin import Camera, CameraError
 
-from utils import Encoder
+from utils import Encoder, pick_encoder
 
 
 def save():  # saving to mp4
@@ -61,6 +61,10 @@ if __name__ == "__main__":
         logging.error(f"{e} Use random frames.")
         cam = Dummy()
 
+    # h264_nvenc -> hevc_qsv -> hevc (CPU), whichever works first.
+    # Done now so the ~0.2-0.7 s check doesn't delay the start of recording.
+    codec = pick_encoder()
+
     cam.init()  # Initialize camera
     cam.AcquisitionMode = "Continuous"
     cam.start()  # Start recording
@@ -104,8 +108,7 @@ if __name__ == "__main__":
                 fn_base = datetime.today().strftime("%Y-%m-%d-%H-%M-%S.%f")
                 fn = f"{fn_base}.mp4"
 
-                # h264_nvenc -> hevc_qsv -> hevc (CPU), whichever works first
-                encoder = Encoder(fn, width, height, rate=25)  # playback frame rate
+                encoder = Encoder(fn, width, height, rate=25, codec=codec)  # rate = playback FPS
 
                 # turn-on the thread which saves the output
                 threading.Thread(target=save, daemon=True).start()
