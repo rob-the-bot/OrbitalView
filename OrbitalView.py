@@ -11,16 +11,13 @@ import numpy as np
 import cv2
 from simple_pyspin import Camera, CameraError
 
+from utils import Encoder
+
 
 def save():  # saving to mp4
     while True:
         img = q.get()
-
-        # encode the image
-        frame = av.VideoFrame.from_ndarray(img, format="gray8")
-        for packet in stream.encode(frame):
-            container.mux(packet)
-
+        encoder.encode(img)  # encode the image
         q.task_done()
 
 
@@ -105,19 +102,8 @@ if __name__ == "__main__":
                 fn_base = datetime.today().strftime("%Y-%m-%d-%H-%M-%S.%f")
                 fn = f"{fn_base}.mp4"
 
-                container = av.open(fn, mode="w")
-                stream = container.add_stream(
-                    "h264_nvenc",
-                    rate=25,  # hard-coded frame rate
-                    options={
-                        "qmin": "16",
-                        "qmax": "16",
-                        "vsync": "0",
-                    },
-                )
-                stream.cctx.width = width
-                stream.cctx.height = height
-                stream.cctx.pix_fmt = "yuv420p"
+                # h264_nvenc -> hevc_qsv -> hevc (CPU), whichever works first
+                encoder = Encoder(fn, width, height, rate=25)  # playback frame rate
 
                 # turn-on the thread which saves the output
                 threading.Thread(target=save, daemon=True).start()
@@ -147,12 +133,7 @@ if __name__ == "__main__":
             logging.error(f"Error when saving the timestamp file {fn_base}.csv!")
             logging.error(e)
 
-        # Flush stream
-        for packet in stream.encode():
-            container.mux(packet)
-
-        # Close the file
-        container.close()
+        encoder.close()  # flush the stream and close the file
 
     cam.stop()  # Stop recording
     cam.close()  # You should explicitly clean up
