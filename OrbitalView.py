@@ -21,25 +21,32 @@ def save():  # saving to mp4
         q.task_done()
 
 
-def view(displayq, exit_flag, start_flag, sock):
+def view(displayq, exit_flag, start_flag):
+    """Show the live view and read the keyboard (s = start, q = quit)."""
     while True:
-        # Display the resulting frame
-        if not displayq.empty():
-            cv2.imshow("Video", displayq.get())
+        img = displayq.get()
+        if img is None:  # quit requested by UDP, from the main process
+            break
+        cv2.imshow("Video", img)
+        key = cv2.waitKey(1) & 0xFF
+        if key == ord("s"):
+            start_flag.put(True)
+        elif key == ord("q"):
+            exit_flag.put(True)
+            break
+    cv2.destroyAllWindows()
 
-            data = "0"
-            try:
-                data = sock.recv(1)
-            except socket.error:
-                pass
-            key = cv2.waitKey(1)
-            # start signal is sent by either keyboard or MATLAB
-            if ord("s") in (key & 0xFF, ord(data)):
-                start_flag.put(True)
-            # quit signal is sent by either keyboard or MATLAB
-            elif ord("q") in (key & 0xFF, ord(data)):
-                exit_flag.put(True)
-                break
+
+def read_udp(sock):
+    """Return all bytes received on the non-blocking UDP socket since the last call."""
+    data = b""
+    while True:
+        try:
+            data += sock.recv(1024)
+        except BlockingIOError:  # nothing (more) waiting
+            return data
+        except OSError:  # e.g. ConnectionResetError on Windows; ignore
+            return data
 
 
 class Dummy():
@@ -84,22 +91,28 @@ if __name__ == "__main__":
     exit_flag = multiprocessing.Queue()
     start_flag = multiprocessing.Queue()
 
-    # Python's GIL is annoying/slow, use multiprocessing to display the live view
-    # this process will also take user inputs (s for start recording and q for quit)
+    # Python's GIL is annoying/slow, use multiprocessing to display the live view.
+    # That process also reads the keyboard (s for start recording and q for quit);
+    # UDP triggers are read here, on every camera frame, so they aren't delayed
+    # until the next live-view frame.
     multiprocessing.Process(
-        target=view, args=(displayq, exit_flag, start_flag, sock)
+        target=view, args=(displayq, exit_flag, start_flag)
     ).start()
 
     n = 0
     thread_started_flag = False
     while True:
-        if not exit_flag.empty():  # exit_flag is non-empty, exit
-            # print(f"finish: {time.time()}")
-            break
         img = cam.get_array()
 
-        if not start_flag.empty():  # start saving to mp4
-            if not thread_started_flag:
+        udp = read_udp(sock)  # start/quit signal from MATLAB or any other program
+        if b"q" in udp:
+            displayq.put(None)  # tell the live view to close
+            break
+        if not exit_flag.empty():  # q pressed in the live view
+            break
+
+        if thread_started_flag or b"s" in udp or not start_flag.empty():
+            if not thread_started_flag:  # start saving to mp4
                 logging.info("Recording started!")
                 thread_started_flag = True  # start the thread only once
 
